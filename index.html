@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trốn Cỡ Này Đủ Thắng Chưa? | Crossfire: Legends</title>
+<meta name="description" content="Tạo thẻ hóa thân của bạn trong mode Trốn Tìm - Crossfire: Legends">
+
+<!-- Fonts: Bebas Neue (display, punchy/military feel) + Inter (body) + JetBrains Mono (UID/hashtag/utility) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<!-- html2canvas for PNG export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg-void:#0B0C10;
+  --bg-panel:#14171F;
+  --bg-panel-2:#1B1F2A;
+  --line:#2A2F3B;
+  --amber:#FFB627;
+  --orange:#FF6B35;
+  --cyan:#2FE6C8;
+  --text:#F5F1E8;
+  --text-muted:#8A8F9C;
+  --danger:#FF5C5C;
+  --radius:14px;
+  --font-display:'Bebas Neue', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg-void);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font-family:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+img{max-width:100%;display:block;}
+
+.screen{display:none;min-height:100vh;}
+.screen.active{display:block;}
+
+/* subtle camo-ish diagonal texture used on dark panels */
+.texture{
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255,182,39,0.03) 0px, rgba(255,182,39,0.03) 2px, transparent 2px, transparent 26px);
+}
+
+/* ============================================================
+   LANDING SCREEN — signature element: a slow "flashlight sweep"
+   spotlight in the dark, evoking the hide-and-seek theme
+   ============================================================ */
+#screen-landing{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:32px 20px;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 120%, #1c1f14 0%, var(--bg-void) 60%);
+}
+.spotlight{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(circle 420px at var(--sx,30%) var(--sy,20%), rgba(255,182,39,0.14), transparent 70%);
+  animation:sweep 9s ease-in-out infinite;
+}
+@keyframes sweep{
+  0%{--sx:20%;--sy:15%;}
+  25%{--sx:75%;--sy:30%;}
+  50%{--sx:60%;--sy:70%;}
+  75%{--sx:15%;--sy:65%;}
+  100%{--sx:20%;--sy:15%;}
+}
+@property --sx{syntax:'<percentage>';inherits:true;initial-value:20%;}
+@property --sy{syntax:'<percentage>';inherits:true;initial-value:15%;}
+
+.landing-badge{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:3px;
+  color:var(--cyan);
+  border:1px solid rgba(47,230,200,0.4);
+  padding:6px 14px;
+  border-radius:999px;
+  margin-bottom:24px;
+  z-index:1;
+}
+.landing-title{
+  font-family:var(--font-display);
+  font-size:clamp(42px, 10vw, 88px);
+  line-height:0.95;
+  letter-spacing:1px;
+  color:var(--amber);
+  text-shadow:0 0 30px rgba(255,182,39,0.35), 0 4px 0 rgba(0,0,0,0.4);
+  max-width:900px;
+  z-index:1;
+  margin:0;
+}
+.landing-title .accent{color:var(--text);}
+.landing-subtitle{
+  font-size:16px;
+  color:var(--text-muted);
+  max-width:480px;
+  margin:18px 0 36px;
+  z-index:1;
+  line-height:1.5;
+}
+.btn{
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:15px;
+  border:none;
+  border-radius:10px;
+  padding:16px 32px;
+  transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{
+  background:linear-gradient(135deg, var(--amber), var(--orange));
+  color:#12100A;
+  box-shadow:0 8px 24px rgba(255,107,53,0.35);
+}
+.btn-primary:hover{box-shadow:0 10px 30px rgba(255,107,53,0.5);}
+.btn-primary:disabled{opacity:0.4;box-shadow:none;cursor:not-allowed;}
+.btn-ghost{
+  background:transparent;
+  color:var(--text);
+  border:1px solid var(--line);
+}
+.btn-ghost:hover{border-color:var(--amber);color:var(--amber);}
+
+.landing-cta{z-index:1;}
+.landing-footnote{
+  margin-top:18px;
+  font-size:12px;
+  color:var(--text-muted);
+  z-index:1;
+  font-family:var(--font-mono);
+}
+
+/* ============================================================
+   WIZARD SHELL
+   ============================================================ */
+#screen-form{padding:0 0 120px;}
+.wizard-header{
+  position:sticky;top:0;z-index:5;
+  background:rgba(11,12,16,0.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:16px 20px;
+}
+.wizard-steps{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  max-width:520px;
+  margin:0 auto;
+}
+.step-dot{
+  flex:1;
+  height:4px;
+  background:var(--line);
+  border-radius:4px;
+  position:relative;
+  transition:background .2s ease;
+}
+.step-dot.done, .step-dot.current{background:var(--amber);}
+.step-label{
+  text-align:center;
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:2px;
+  color:var(--text-muted);
+  margin-top:10px;
+}
+.step-label b{color:var(--amber);}
+
+.wizard-body{max-width:640px;margin:0 auto;padding:32px 20px;}
+.step-panel{display:none;}
+.step-panel.active{display:block;animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+.step-title{
+  font-family:var(--font-display);
+  font-size:34px;
+  letter-spacing:0.5px;
+  color:var(--text);
+  margin:0 0 4px;
+}
+.step-title span{color:var(--amber);}
+.step-hint{color:var(--text-muted);font-size:14px;margin:0 0 26px;line-height:1.5;}
+
+.field{margin-bottom:20px;}
+.field label{
+  display:block;
+  font-size:13px;
+  font-weight:600;
+  color:var(--text-muted);
+  margin-bottom:8px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.field input[type=text], .field textarea{
+  width:100%;
+  background:var(--bg-panel);
+  border:1.5px solid var(--line);
+  border-radius:10px;
+  padding:14px 16px;
+  color:var(--text);
+  font-size:15px;
+  transition:border-color .15s ease;
+}
+.field input[type=text]:focus, .field textarea:focus{
+  outline:none;
+  border-color:var(--amber);
+}
+.field-error{
+  display:none;
+  color:var(--danger);
+  font-size:12.5px;
+  margin-top:6px;
+  font-weight:600;
+}
+.field.invalid input, .field.invalid textarea{border-color:var(--danger);}
+.field.invalid .field-error{display:block;}
+.char-counter{
+  text-align:right;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  color:var(--text-muted);
+  margin-top:6px;
+}
+.char-counter.warn{color:var(--danger);}
+
+/* --- avatar step --- */
+.avatar-tabs{display:flex;gap:8px;margin-bottom:22px;}
+.avatar-tab{
+  flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--bg-panel);color:var(--text-muted);font-weight:700;font-size:13px;
+  text-align:center;transition:all .15s ease;
+}
+.avatar-tab.active{border-color:var(--amber);color:var(--amber);background:rgba(255,182,39,0.08);}
+
+.avatar-preview-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;}
+.avatar-preview{
+  width:140px;height:140px;border-radius:50%;
+  overflow:hidden;border:3px solid var(--amber);
+  box-shadow:0 0 0 6px rgba(255,182,39,0.12);
+}
+.avatar-preview img{width:100%;height:100%;object-fit:cover;}
+.upload-drop{
+  border:2px dashed var(--line);border-radius:12px;
+  padding:24px;text-align:center;color:var(--text-muted);font-size:13px;
+  cursor:pointer;transition:border-color .15s ease;
+}
+.upload-drop:hover{border-color:var(--amber);}
+.upload-drop input{display:none;}
+.gender-pick{display:flex;gap:14px;justify-content:center;}
+.gender-card{
+  cursor:pointer;border:2px solid var(--line);border-radius:12px;
+  padding:10px;text-align:center;width:100px;transition:border-color .15s ease;
+}
+.gender-card.selected{border-color:var(--amber);}
+.gender-card img{width:70px;height:70px;border-radius:50%;margin:0 auto 8px;object-fit:cover;}
+.gender-card span{font-size:12px;font-weight:700;color:var(--text-muted);}
+.gender-card.selected span{color:var(--amber);}
+
+/* --- items grid --- */
+.items-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:10px;
+}
+@media (min-width:520px){.items-grid{grid-template-columns:repeat(4, 1fr);}}
+.item-card{
+  position:relative;
+  background:var(--bg-panel);
+  border:1.5px solid var(--line);
+  border-radius:12px;
+  padding:14px 8px 10px;
+  text-align:center;
+  transition:border-color .15s ease, transform .1s ease, background .15s ease;
+}
+.item-card:active{transform:scale(0.96);}
+.item-card .icon{font-size:30px;margin-bottom:6px;}
+.item-card .name{font-size:11.5px;font-weight:600;color:var(--text-muted);line-height:1.25;}
+.item-card.active{
+  border-color:var(--amber);
+  background:linear-gradient(160deg, rgba(255,182,39,0.14), rgba(255,107,53,0.06));
+}
+.item-card.active .name{color:var(--amber);}
+.item-card.active::after{
+  content:"✓";
+  position:absolute;top:6px;right:8px;
+  width:18px;height:18px;border-radius:50%;
+  background:var(--amber);color:#12100A;
+  font-size:11px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* --- motto cards --- */
+.motto-list{display:flex;flex-direction:column;gap:10px;}
+.motto-card{
+  border:1.5px solid var(--line);border-radius:12px;
+  padding:16px;background:var(--bg-panel);
+  font-size:14.5px;color:var(--text-muted);
+  transition:border-color .15s ease,color .15s ease;
+}
+.motto-card.selected{border-color:var(--cyan);color:var(--text);background:rgba(47,230,200,0.06);}
+.motto-card .quote-mark{color:var(--amber);font-family:var(--font-display);font-size:20px;margin-right:4px;}
+
+/* --- nav buttons --- */
+.wizard-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(11,12,16,0.95);
+  backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
+  padding:14px 20px;
+  display:flex;gap:12px;justify-content:center;
+  z-index:5;
+}
+.wizard-nav .btn{flex:1;max-width:220px;}
+
+/* ============================================================
+   PREVIEW SCREEN
+   ============================================================ */
+#screen-preview{padding:32px 16px 60px;text-align:center;}
+.preview-title{font-family:var(--font-display);font-size:30px;color:var(--amber);margin-bottom:4px;}
+.preview-sub{color:var(--text-muted);font-size:13.5px;margin-bottom:24px;}
+
+.canvas-scale-wrap{
+  width:100%;max-width:380px;margin:0 auto 28px;
+  overflow:hidden;border-radius:16px;
+  border:1px solid var(--line);
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+.canvas-scale-inner{transform-origin:top left;}
+
+.preview-actions{display:flex;flex-direction:column;gap:12px;max-width:340px;margin:0 auto;}
+
+/* ============================================================
+   EXPORT TEMPLATE (rendered off-screen at native 1080x1350,
+   captured 1:1 by html2canvas — this is the actual export target)
+   ============================================================ */
+#export-root{
+  position:fixed;
+  left:-99999px;
+  top:0;
+}
+.card-1080{
+  width:1080px;height:1350px;
+  position:relative;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255,182,39,0.16), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(47,230,200,0.12), transparent 45%),
+    linear-gradient(180deg, #0B0C10 0%, #12141B 100%);
+  font-family:var(--font-body);
+  color:var(--text);
+  padding:56px 56px 48px;
+  overflow:hidden;
+}
+.card-1080::before{
+  content:"";
+  position:absolute;inset:0;
+  background-image:repeating-linear-gradient(135deg, rgba(255,182,39,0.035) 0px, rgba(255,182,39,0.035) 2px, transparent 2px, transparent 30px);
+  pointer-events:none;
+}
+.card-frame{
+  position:absolute;inset:24px;
+  border:3px solid rgba(255,182,39,0.55);
+  border-radius:28px;
+  pointer-events:none;
+}
+.card-top-row{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
+.card-logo img{height:64px;}
+.card-hashtags{font-family:var(--font-mono);font-size:15px;color:var(--cyan);text-align:right;line-height:1.5;}
+
+.card-title{
+  font-family:var(--font-display);
+  font-size:82px;
+  line-height:0.95;
+  color:var(--amber);
+  text-align:center;
+  margin:36px 0 6px;
+  text-shadow:0 0 40px rgba(255,182,39,0.4);
+  position:relative;z-index:1;
+}
+.card-subtitle{
+  text-align:center;font-family:var(--font-mono);font-size:16px;
+  letter-spacing:3px;color:var(--text-muted);margin-bottom:34px;position:relative;z-index:1;
+}
+
+.card-profile-row{
+  display:flex;align-items:center;gap:28px;
+  background:rgba(255,255,255,0.03);
+  border:1.5px solid rgba(255,182,39,0.3);
+  border-radius:20px;padding:24px 28px;
+  position:relative;z-index:1;margin-bottom:28px;
+}
+.card-avatar{
+  width:150px;height:150px;border-radius:50%;
+  border:4px solid var(--amber);
+  box-shadow:0 0 0 8px rgba(255,182,39,0.12);
+  overflow:hidden;flex-shrink:0;
+}
+.card-avatar img{width:100%;height:100%;object-fit:cover;}
+.card-name{font-family:var(--font-display);font-size:42px;color:var(--text);letter-spacing:0.5px;line-height:1;}
+.card-uid{font-family:var(--font-mono);font-size:19px;color:var(--cyan);margin-top:10px;}
+
+.card-item-hero{
+  position:relative;z-index:1;
+  background:linear-gradient(135deg, rgba(255,182,39,0.16), rgba(255,107,53,0.08));
+  border:2px solid var(--amber);
+  border-radius:20px;
+  padding:26px 28px;
+  display:flex;align-items:center;gap:24px;
+  margin-bottom:26px;
+}
+.card-item-hero .item-icon-big{font-size:78px;line-height:1;}
+.card-item-hero .item-eyebrow{font-family:var(--font-mono);font-size:14px;letter-spacing:3px;color:var(--amber);margin-bottom:6px;}
+.card-item-hero .item-name-big{font-family:var(--font-display);font-size:44px;color:var(--text);letter-spacing:0.5px;}
+
+.card-advice{
+  position:relative;z-index:1;
+  background:rgba(255,255,255,0.03);
+  border-left:4px solid var(--cyan);
+  border-radius:12px;
+  padding:20px 24px;
+  font-size:22px;line-height:1.5;
+  color:var(--text);
+  margin-bottom:22px;
+  font-style:italic;
+}
+.card-motto{
+  position:relative;z-index:1;
+  text-align:center;
+  font-family:var(--font-display);
+  font-size:30px;
+  color:var(--orange);
+  letter-spacing:0.5px;
+  padding:0 20px;
+}
+
+.card-bottom-hashtags{
+  position:absolute;bottom:38px;left:0;right:0;
+  text-align:center;font-family:var(--font-mono);
+  font-size:16px;color:var(--text-muted);z-index:1;
+}
+
+/* ============================================================
+   TOAST (non-blocking warnings, replaces default alert())
+   ============================================================ */
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%, 20px);
+  background:var(--bg-panel-2);border:1px solid var(--danger);
+  color:var(--text);padding:12px 20px;border-radius:10px;
+  font-size:13.5px;font-weight:600;
+  box-shadow:0 10px 30px rgba(0,0,0,0.5);
+  opacity:0;pointer-events:none;transition:all .25s ease;
+  z-index:50;max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%, 0);}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     CONTAINER
+     ============================================================ -->
+<div id="app">
+
+  <!-- ========== SCREEN 1: LANDING ========== -->
+  <section id="screen-landing" class="screen active">
+    <div class="spotlight"></div>
+    <div class="landing-badge">CROSSFIRE: LEGENDS · MODE TRỐN TÌM</div>
+    <h1 class="landing-title" id="landing-title">TRỐN CỠ NÀY <span class="accent">ĐỦ THẮNG CHƯA?</span></h1>
+    <p class="landing-subtitle" id="landing-subtitle">Tạo ngay thẻ hóa thân của anh em trong mode Trốn Tìm Crossfire: Legends</p>
+    <button class="btn btn-primary landing-cta" id="btn-start">Bắt đầu tạo ảnh</button>
+    <div class="landing-footnote">Không cần đăng nhập · Ảnh xử lý ngay trên máy bạn</div>
+  </section>
+
+  <!-- ========== SCREEN 2: WIZARD (FORM) ========== -->
+  <section id="screen-form" class="screen">
+    <div class="wizard-header">
+      <div class="wizard-steps" id="wizard-steps"></div>
+      <div class="step-label" id="wizard-step-label"></div>
+    </div>
+
+    <div class="wizard-body">
+
+      <!-- STEP 1: Thông tin cá nhân -->
+      <div class="step-panel" data-step="1">
+        <h2 class="step-title">Thông tin <span>cá nhân</span></h2>
+        <p class="step-hint">Nhập tên và UID ingame để in lên thẻ hóa thân của bạn.</p>
+        <div class="field" id="field-name">
+          <label for="input-name">Tên ingame</label>
+          <input type="text" id="input-name" placeholder="VD: Chấn Kỳ Băng Hỏa" maxlength="40">
+          <div class="field-error">Vui lòng nhập tên ingame nhé.</div>
+        </div>
+        <div class="field" id="field-uid">
+          <label for="input-uid">UID ingame</label>
+          <input type="text" id="input-uid" placeholder="VD: 24601" maxlength="20">
+          <div class="field-error">Vui lòng nhập UID hợp lệ (số hoặc chữ, không để trống).</div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Ảnh đại diện -->
+      <div class="step-panel" data-step="2">
+        <h2 class="step-title">Ảnh <span>đại diện</span></h2>
+        <p class="step-hint">Tải ảnh cá nhân lên, hoặc chọn avatar mặc định theo giới tính.</p>
+
+        <div class="avatar-tabs">
+          <div class="avatar-tab active" id="tab-upload">Tải ảnh lên</div>
+          <div class="avatar-tab" id="tab-default">Avatar mặc định</div>
+        </div>
+
+        <div class="avatar-preview-wrap">
+          <div class="avatar-preview"><img id="avatar-img" src="assets/avatar-nam.svg" alt="Avatar preview"></div>
+
+          <div id="upload-panel">
+            <label class="upload-drop" for="input-avatar-file">
+              📷 Chạm để chọn ảnh từ máy<br><span style="opacity:.7">JPG / PNG, ảnh sẽ được cắt vừa khung tròn</span>
+              <input type="file" id="input-avatar-file" accept="image/*">
+            </label>
+            <div style="text-align:center;margin-top:12px;">
+              <button class="btn btn-ghost" id="btn-change-avatar" style="display:none;">Đổi ảnh</button>
+            </div>
+          </div>
+
+          <div id="default-panel" style="display:none;">
+            <div class="gender-pick">
+              <div class="gender-card selected" data-gender="nam">
+                <img src="assets/avatar-nam.svg" alt="Avatar Nam">
+                <span>Nam</span>
+              </div>
+              <div class="gender-card" data-gender="nu">
+                <img src="assets/avatar-nu.svg" alt="Avatar Nữ">
+                <span>Nữ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Chọn đồ vật hóa thân -->
+      <div class="step-panel" data-step="3">
+        <h2 class="step-title">Chọn đồ vật <span>hóa thân</span></h2>
+        <p class="step-hint">Bạn sẽ hóa thân thành gì trong mode Trốn Tìm? Chọn 1 vật phẩm nhé.</p>
+        <div class="items-grid" id="items-grid"></div>
+      </div>
+
+      <!-- STEP 4: Lời khuyên -->
+      <div class="step-panel" data-step="4">
+        <h2 class="step-title">Lời khuyên <span>hóa thân</span></h2>
+        <p class="step-hint">Chia sẻ mẹo trốn hay ho của bạn khi hóa thân thành vật phẩm đã chọn.</p>
+        <div class="field" id="field-advice">
+          <label for="input-advice">Lời khuyên</label>
+          <textarea id="input-advice" rows="4" maxlength="120" placeholder="Ví dụ: Đừng đứng giữa đường, hãy nép vào góc như thể mình thuộc về nơi đó."></textarea>
+          <div class="char-counter" id="advice-counter">0 / 120</div>
+        </div>
+      </div>
+
+      <!-- STEP 5: Châm ngôn -->
+      <div class="step-panel" data-step="5">
+        <h2 class="step-title">Châm ngôn <span>phe Trốn</span></h2>
+        <p class="step-hint">Chọn một câu châm ngôn đại diện cho phong cách chơi của bạn.</p>
+        <div class="motto-list" id="motto-list"></div>
+      </div>
+
+    </div>
+
+    <div class="wizard-nav">
+      <button class="btn btn-ghost" id="btn-back">Quay lại</button>
+      <button class="btn btn-primary" id="btn-next">Tiếp tục</button>
+    </div>
+  </section>
+
+  <!-- ========== SCREEN 3: PREVIEW ========== -->
+  <section id="screen-preview" class="screen">
+    <h2 class="preview-title">Thẻ hóa thân của bạn</h2>
+    <p class="preview-sub">Kiểm tra lại thông tin trước khi tải về nhé</p>
+
+    <div class="canvas-scale-wrap">
+      <div class="canvas-scale-inner" id="canvas-scale-inner"></div>
+    </div>
+
+    <div class="preview-actions">
+      <button class="btn btn-primary" id="btn-download">⬇️ Tải ảnh về</button>
+      <button class="btn btn-primary" id="btn-publish" style="background:linear-gradient(135deg,var(--cyan),#1CA88F);color:#0B0C10;">🚀 Đăng tải ngay</button>
+      <button class="btn btn-ghost" id="btn-edit">✏️ Chỉnh sửa lại</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================
+     EXPORT TEMPLATE ROOT — native 1080x1350, off-screen.
+     A live clone of this is scaled down and shown in the preview
+     screen; html2canvas renders THIS full-size node for the PNG.
+     ============================================================ -->
+<div id="export-root">
+  <div class="card-1080" id="card-1080">
+    <div class="card-frame"></div>
+
+    <div class="card-top-row">
+      <div class="card-logo"><img src="assets/logo-placeholder.svg" alt="Crossfire Legends"></div>
+      <div class="card-hashtags" id="card-hashtags"></div>
+    </div>
+
+    <h1 class="card-title" id="card-title"></h1>
+    <div class="card-subtitle" id="card-subtitle"></div>
+
+    <div class="card-profile-row">
+      <div class="card-avatar"><img id="card-avatar-img" src="assets/avatar-nam.svg" alt=""></div>
+      <div>
+        <div class="card-name" id="card-name"></div>
+        <div class="card-uid" id="card-uid"></div>
+      </div>
+    </div>
+
+    <div class="card-item-hero">
+      <div class="item-icon-big" id="card-item-icon"></div>
+      <div>
+        <div class="item-eyebrow">VẬT PHẨM HÓA THÂN CHÍNH</div>
+        <div class="item-name-big" id="card-item-name"></div>
+      </div>
+    </div>
+
+    <div class="card-advice" id="card-advice"></div>
+    <div class="card-motto" id="card-motto"></div>
+
+    <div class="card-bottom-hashtags" id="card-bottom-hashtags"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG — all editable Vietnamese copy + data lives here.
+   Change text, items, mottos, filenames, links from this block.
+   ============================================================ */
+const CONFIG = {
+  title: "TRỐN CỠ NÀY ĐỦ THẮNG CHƯA?",
+  subtitle: "Tạo ngay thẻ hóa thân của anh em trong mode Trốn Tìm Crossfire: Legends",
+  ctaStart: "Bắt đầu tạo ảnh",
+  cardSubtitle: "MODE TRỐN TÌM · CROSSFIRE: LEGENDS",
+  hashtags: "#CrossfireLegendsVNG\n#CFL #TronTim #cflugc",
+  facebookGroupUrl: "https://www.facebook.com/groups/crossfirelegends",
+  downloadFilenamePrefix: "tron-co-nay-du-thang-chua-",
+  adviceMaxLen: 120,
+  steps: [
+    { key: "info",   label: "Thông tin" },
+    { key: "avatar", label: "Ảnh đại diện" },
+    { key: "item",   label: "Đồ vật" },
+    { key: "advice", label: "Lời khuyên" },
+    { key: "motto",  label: "Châm ngôn" }
+  ]
+};
+
+// 21 đồ vật hóa thân — dùng icon emoji làm placeholder.
+// Để thay bằng hình thật: đổi field `icon` từ emoji sang
+// `<img src="assets/items/ten-file.png">` trong hàm renderItemIcon().
+const ITEMS = [
+  { id: "may-ban-nuoc",     name: "Máy bán nước",      icon: "🥤" },
+  { id: "da",                name: "Đá",                icon: "🪨" },
+  { id: "bien-exit",         name: "Biển EXIT",         icon: "🚪" },
+  { id: "hop-dan",           name: "Hộp đạn",           icon: "📦" },
+  { id: "thung-carton",      name: "Thùng carton",      icon: "📦" },
+  { id: "laptop",            name: "Laptop",            icon: "💻" },
+  { id: "ghe-xep",           name: "Ghế xếp",           icon: "🪑" },
+  { id: "sach",              name: "Sách",              icon: "📚" },
+  { id: "binh-nuoc-trai-cay",name: "Bình nước trái cây",icon: "🧃" },
+  { id: "ghe-may",           name: "Ghế mây",           icon: "🪑" },
+  { id: "bong-ro",           name: "Bóng rổ",           icon: "🏀" },
+  { id: "tuong-nhan-vat",    name: "Tượng nhân vật",    icon: "🗿" },
+  { id: "cay-canh",          name: "Cây cảnh",          icon: "🪴" },
+  { id: "ghe-xep-nam",       name: "Ghế xếp nằm",       icon: "🏖️" },
+  { id: "may-loc-nuoc",      name: "Máy lọc nước",      icon: "🚰" },
+  { id: "ban-tron",          name: "Bàn tròn",          icon: "⚪" },
+  { id: "thung-rac",         name: "Thùng rác",         icon: "🗑️" },
+  { id: "cay-truc",          name: "Cây trúc",          icon: "🎍" },
+  { id: "man-hinh-may-tinh", name: "Màn hình máy tính", icon: "🖥️" },
+  { id: "thung-may-tinh",    name: "Thùng máy tính",    icon: "🖥️" },
+  { id: "mu-bao-hiem",       name: "Mũ bảo hiểm",       icon: "⛑️" }
+];
+
+const MOTTOS = [
+  "Trốn không khó, khó là trốn sao cho tỉnh.",
+  "Đứng im đúng chỗ, thắng cả ván đấu.",
+  "Càng bình thường, càng khó bị nghi ngờ.",
+  "Phe Tìm càng hoảng, phe Trốn càng vui.",
+  "Một góc khuất đẹp hơn ngàn pha chạy loạn.",
+  "Không cần chạy nhanh, chỉ cần trốn khéo."
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  currentStep: 1,
+  name: "",
+  uid: "",
+  avatarMode: "upload",   // "upload" | "default"
+  avatarGender: "nam",    // "nam" | "nu"
+  avatarDataUrl: "",      // uploaded image as data URL
+  selectedItemId: null,
+  advice: "",
+  selectedMottoIndex: null
+};
+
+/* ============================================================
+   INIT — apply CONFIG text to DOM (landing + card copy)
+   ============================================================ */
+document.getElementById("landing-title").innerHTML =
+  CONFIG.title.replace(/(ĐỦ.*$)/, '<span class="accent">$1</span>');
+document.getElementById("landing-subtitle").textContent = CONFIG.subtitle;
+document.getElementById("btn-start").textContent = CONFIG.ctaStart;
+
+function buildWizardSteps(){
+  const wrap = document.getElementById("wizard-steps");
+  wrap.innerHTML = "";
+  CONFIG.steps.forEach((s, i) => {
+    const dot = document.createElement("div");
+    dot.className = "step-dot";
+    dot.dataset.step = i + 1;
+    wrap.appendChild(dot);
+  });
+}
+buildWizardSteps();
+
+function buildItemsGrid(){
+  const grid = document.getElementById("items-grid");
+  grid.innerHTML = "";
+  ITEMS.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.dataset.itemId = item.id;
+    card.innerHTML = `<div class="icon">${item.icon}</div><div class="name">${item.name}</div>`;
+    card.addEventListener("click", () => {
+      state.selectedItemId = item.id;
+      document.querySelectorAll(".item-card").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+    });
+    grid.appendChild(card);
+  });
+}
+buildItemsGrid();
+
+function buildMottoList(){
+  const list = document.getElementById("motto-list");
+  list.innerHTML = "";
+  MOTTOS.forEach((m, i) => {
+    const card = document.createElement("div");
+    card.className = "motto-card";
+    card.dataset.index = i;
+    card.innerHTML = `<span class="quote-mark">“</span>${m}`;
+    card.addEventListener("click", () => {
+      state.selectedMottoIndex = i;
+      document.querySelectorAll(".motto-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+    });
+    list.appendChild(card);
+  });
+}
+buildMottoList();
+
+/* ============================================================
+   TOAST — replaces default alert() for gentle validation warnings
+   ============================================================ */
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ============================================================
+   SCREEN NAVIGATION
+   ============================================================ */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+document.getElementById("btn-start").addEventListener("click", () => {
+  showScreen("screen-form");
+  renderWizardStep();
+});
+
+/* ============================================================
+   WIZARD LOGIC
+   ============================================================ */
+function renderWizardStep(){
+  document.querySelectorAll(".step-panel").forEach(p => {
+    p.classList.toggle("active", Number(p.dataset.step) === state.currentStep);
+  });
+  document.querySelectorAll(".step-dot").forEach(d => {
+    const n = Number(d.dataset.step);
+    d.classList.toggle("done", n < state.currentStep);
+    d.classList.toggle("current", n === state.currentStep);
+  });
+  const stepDef = CONFIG.steps[state.currentStep - 1];
+  document.getElementById("wizard-step-label").innerHTML =
+    `BƯỚC <b>${state.currentStep}/${CONFIG.steps.length}</b> — ${stepDef.label.toUpperCase()}`;
+
+  document.getElementById("btn-back").style.visibility = state.currentStep === 1 ? "hidden" : "visible";
+  document.getElementById("btn-next").textContent =
+    state.currentStep === CONFIG.steps.length ? "Tạo ảnh" : "Tiếp tục";
+}
+
+function validateStep(step){
+  if(step === 1){
+    const nameEl = document.getElementById("input-name");
+    const uidEl = document.getElementById("input-uid");
+    state.name = nameEl.value.trim();
+    state.uid = uidEl.value.trim();
+
+    let ok = true;
+    document.getElementById("field-name").classList.toggle("invalid", state.name === "");
+    document.getElementById("field-uid").classList.toggle("invalid", state.uid === "");
+    if(state.name === "" || state.uid === "") ok = false;
+
+    if(!ok) showToast("Bạn nhập thiếu tên hoặc UID ingame rồi nè.");
+    return ok;
+  }
+  if(step === 3){
+    if(!state.selectedItemId){
+      showToast("Chọn một đồ vật để hóa thân trước đã nhé!");
+      return false;
+    }
+    return true;
+  }
+  if(step === 5){
+    if(state.selectedMottoIndex === null){
+      showToast("Chọn một châm ngôn cho phe Trốn của bạn nhé!");
+      return false;
+    }
+    return true;
+  }
+  return true;
+}
+
+document.getElementById("btn-next").addEventListener("click", () => {
+  if(!validateStep(state.currentStep)) return;
+  if(state.currentStep < CONFIG.steps.length){
+    state.currentStep++;
+    renderWizardStep();
+  } else {
+    buildExportCard();
+    showScreen("screen-preview");
+  }
+});
+
+document.getElementById("btn-back").addEventListener("click", () => {
+  if(state.currentStep > 1){
+    state.currentStep--;
+    renderWizardStep();
+  }
+});
+
+/* live-sync simple fields */
+document.getElementById("input-name").addEventListener("input", e => state.name = e.target.value);
+document.getElementById("input-uid").addEventListener("input", e => state.uid = e.target.value);
+
+/* ============================================================
+   AVATAR STEP LOGIC
+   ============================================================ */
+const tabUpload = document.getElementById("tab-upload");
+const tabDefault = document.getElementById("tab-default");
+const uploadPanel = document.getElementById("upload-panel");
+const defaultPanel = document.getElementById("default-panel");
+const avatarImg = document.getElementById("avatar-img");
+const fileInput = document.getElementById("input-avatar-file");
+const btnChangeAvatar = document.getElementById("btn-change-avatar");
+
+function setAvatarMode(mode){
+  state.avatarMode = mode;
+  tabUpload.classList.toggle("active", mode === "upload");
+  tabDefault.classList.toggle("active", mode === "default");
+  uploadPanel.style.display = mode === "upload" ? "block" : "none";
+  defaultPanel.style.display = mode === "default" ? "block" : "none";
+  refreshAvatarPreview();
+}
+tabUpload.addEventListener("click", () => setAvatarMode("upload"));
+tabDefault.addEventListener("click", () => setAvatarMode("default"));
+
+function refreshAvatarPreview(){
+  if(state.avatarMode === "upload" && state.avatarDataUrl){
+    avatarImg.src = state.avatarDataUrl;
+  } else {
+    avatarImg.src = state.avatarGender === "nam" ? "assets/avatar-nam.svg" : "assets/avatar-nu.svg";
+  }
+}
+
+fileInput.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.avatarDataUrl = ev.target.result;
+    state.avatarMode = "upload";
+    refreshAvatarPreview();
+    btnChangeAvatar.style.display = "inline-block";
+  };
+  reader.readAsDataURL(file);
+});
+btnChangeAvatar.addEventListener("click", () => fileInput.click());
+
+document.querySelectorAll(".gender-card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".gender-card").forEach(c => c.classList.remove("selected"));
+    card.classList.add("selected");
+    state.avatarGender = card.dataset.gender;
+    refreshAvatarPreview();
+  });
+});
+
+/* ============================================================
+   ADVICE STEP LOGIC (char counter, hard limit)
+   ============================================================ */
+const adviceInput = document.getElementById("input-advice");
+const adviceCounter = document.getElementById("advice-counter");
+adviceInput.addEventListener("input", () => {
+  const len = adviceInput.value.length;
+  state.advice = adviceInput.value;
+  adviceCounter.textContent = `${len} / ${CONFIG.adviceMaxLen}`;
+  adviceCounter.classList.toggle("warn", len >= CONFIG.adviceMaxLen);
+});
+
+/* ============================================================
+   BUILD EXPORT CARD — pushes state into the off-screen 1080x1350
+   template, then clones it (scaled) into the preview screen.
+   ============================================================ */
+function buildExportCard(){
+  const item = ITEMS.find(i => i.id === state.selectedItemId);
+  const motto = state.selectedMottoIndex !== null ? MOTTOS[state.selectedMottoIndex] : "";
+
+  document.getElementById("card-title").textContent = CONFIG.title;
+  document.getElementById("card-subtitle").textContent = CONFIG.cardSubtitle;
+  document.getElementById("card-hashtags").innerText = CONFIG.hashtags;
+  document.getElementById("card-bottom-hashtags").textContent = CONFIG.hashtags.replace(/\n/g, "  ");
+
+  document.getElementById("card-name").textContent = state.name;
+  document.getElementById("card-uid").textContent = "UID: " + state.uid;
+
+  const avatarSrc = (state.avatarMode === "upload" && state.avatarDataUrl)
+    ? state.avatarDataUrl
+    : (state.avatarGender === "nam" ? "assets/avatar-nam.svg" : "assets/avatar-nu.svg");
+  document.getElementById("card-avatar-img").src = avatarSrc;
+
+  document.getElementById("card-item-icon").textContent = item ? item.icon : "";
+  document.getElementById("card-item-name").textContent = item ? item.name : "";
+
+  document.getElementById("card-advice").textContent = state.advice
+    ? `“${state.advice}”`
+    : "“Ẩn mình thật khéo, chờ thời cơ hoàn hảo.”";
+  document.getElementById("card-motto").textContent = motto ? `“${motto}”` : "";
+
+  renderScaledPreview();
+}
+
+/* Show a scaled-down live copy of the 1080x1350 card in the preview
+   screen. html2canvas will still capture the full-size #card-1080
+   node directly for the actual PNG export. */
+function renderScaledPreview(){
+  const wrap = document.getElementById("canvas-scale-inner");
+  const source = document.getElementById("card-1080");
+  wrap.innerHTML = "";
+  const clone = source.cloneNode(true);
+  clone.removeAttribute("id");
+  wrap.appendChild(clone);
+
+  const wrapOuter = document.querySelector(".canvas-scale-wrap");
+  const targetWidth = Math.min(380, wrapOuter.clientWidth || 380);
+  const scale = targetWidth / 1080;
+  wrap.style.transform = `scale(${scale})`;
+  wrap.style.width = "1080px";
+  wrapOuter.style.height = (1350 * scale) + "px";
+}
+window.addEventListener("resize", () => {
+  if(document.getElementById("screen-preview").classList.contains("active")) renderScaledPreview();
+});
+
+/* ============================================================
+   PREVIEW SCREEN ACTIONS
+   ============================================================ */
+document.getElementById("btn-edit").addEventListener("click", () => {
+  showScreen("screen-form");
+  renderWizardStep();
+});
+
+document.getElementById("btn-publish").addEventListener("click", () => {
+  window.open(CONFIG.facebookGroupUrl, "_blank");
+});
+
+document.getElementById("btn-download").addEventListener("click", async () => {
+  const btn = document.getElementById("btn-download");
+  const original = btn.textContent;
+  btn.textContent = "Đang tạo ảnh...";
+  btn.disabled = true;
+  try{
+    const node = document.getElementById("card-1080");
+    const canvas = await html2canvas(node, {
+      width: 1080,
+      height: 1350,
+      scale: 1,
+      backgroundColor: "#0B0C10",
+      useCORS: true
+    });
+    const link = document.createElement("a");
+    const safeUid = (state.uid || "guest").replace(/[^a-zA-Z0-9-_]/g, "");
+    link.download = `${CONFIG.downloadFilenamePrefix}${safeUid}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }catch(err){
+    console.error(err);
+    showToast("Có lỗi khi tạo ảnh, thử lại giúp mình nhé.");
+  }finally{
+    btn.textContent = original;
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
